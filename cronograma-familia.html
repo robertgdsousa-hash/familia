@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Família">
+<title>Rotina da Família</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f5;
+    --muted: rgba(240,240,245,0.45);
+    --robert: #4a9eff;
+    --robert-dim: rgba(74,158,255,0.12);
+    --vitoria: #f472b6;
+    --vitoria-dim: rgba(244,114,182,0.12);
+    --maria: #a78bfa;
+    --maria-dim: rgba(167,139,250,0.12);
+    --sleep: #34d399;
+    --sleep-dim: rgba(52,211,153,0.12);
+    --water: #38bdf8;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 100px;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 52px 20px 20px;
+    background: linear-gradient(180deg, #1a1d27 0%, transparent 100%);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+
+  .app-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .date-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+  }
+
+  /* NOTIF BANNER */
+  .notif-banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: rgba(74,158,255,0.1);
+    border: 0.5px solid rgba(74,158,255,0.3);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #93c5fd;
+  }
+  .notif-banner.show { display: flex; }
+  .notif-banner button {
+    margin-left: auto;
+    background: #4a9eff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* TABS */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .tab {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 4px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    transition: all .2s;
+    line-height: 1.4;
+  }
+
+  .tab .tab-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    margin: 0 auto 4px;
+    border: 1.5px solid transparent;
+    transition: all .2s;
+  }
+
+  .tab[data-member="robert-week"] .tab-avatar,
+  .tab[data-member="robert-weekend"] .tab-avatar { background: var(--robert-dim); color: var(--robert); border-color: transparent; }
+  .tab[data-member="vitoria"] .tab-avatar { background: var(--vitoria-dim); color: var(--vitoria); border-color: transparent; }
+  .tab[data-member="maria"] .tab-avatar { background: var(--maria-dim); color: var(--maria); border-color: transparent; }
+
+  .tab.active { border-color: rgba(255,255,255,0.15); background: var(--surface2); }
+  .tab[data-member="robert-week"].active .tab-avatar,
+  .tab[data-member="robert-weekend"].active .tab-avatar { border-color: var(--robert); }
+  .tab[data-member="vitoria"].active .tab-avatar { border-color: var(--vitoria); }
+  .tab[data-member="maria"].active .tab-avatar { border-color: var(--maria); }
+  .tab.active { color: var(--text); }
+
+  /* CONTENT */
+  .content { padding: 0 16px; }
+  .member-section { display: none; animation: fadeUp .3s ease; }
+  .member-section.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* MEMBER HEADER */
+  .member-header {
+    padding: 20px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .member-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .member-name { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .member-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* SLEEP CARD */
+  .sleep-card {
+    background: var(--sleep-dim);
+    border: 0.5px solid rgba(52,211,153,0.25);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sleep-icon { font-size: 22px; }
+
+  .sleep-text strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sleep);
+    margin-bottom: 2px;
+  }
+
+  .sleep-text span { font-size: 12px; color: rgba(52,211,153,0.7); }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 32px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .event {
+    position: relative;
+    margin-bottom: 10px;
+  }
+
+  .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    position: absolute;
+    left: -32px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    border: 1.5px solid var(--bg);
+  }
+
+  .event-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    transition: background .15s;
+  }
+
+  .event-card:active { background: var(--surface2); }
+
+  .event-time {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .event-label {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .event.highlight .event-card {
+    background: var(--surface2);
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .event.sleep-event .event-card {
+    background: var(--sleep-dim);
+    border-color: rgba(52,211,153,0.25);
+  }
+
+  .event.sleep-event .event-time { color: rgba(52,211,153,0.6); }
+  .event.sleep-event .event-label { color: var(--sleep); font-weight: 600; }
+
+  /* WATER REMINDERS */
+  .water-section {
+    margin-bottom: 20px;
+    background: rgba(56,189,248,0.08);
+    border: 0.5px solid rgba(56,189,248,0.2);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .water-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--water);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .water-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .water-pill {
+    background: rgba(56,189,248,0.12);
+    border: 0.5px solid rgba(56,189,248,0.25);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: #7dd3fc;
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 18px 0 10px;
+    padding-left: 0;
+  }
+
+  /* NOTIF PERMISSION */
+  .perm-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #4a9eff, #7c5cfc);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 15px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 20px 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity .2s;
+  }
+  .perm-btn:active { opacity: 0.85; }
+  .perm-btn.hidden { display: none; }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    display: none;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin: 10px 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .install-banner.show { display: block; }
+  .install-banner strong { color: var(--text); }
+
+  /* STATUS */
+  .status-bar {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 10px 0 0;
+  }
+  .status-bar.ok { color: var(--sleep); }
+
+  /* CURRENT TIME INDICATOR */
+  .now-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,200,50,0.12);
+    border: 0.5px solid rgba(255,200,50,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: #fbbf24;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .now-dot {
+    width: 6px;
+    height: 6px;
+    background: #fbbf24;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="app-title">Rotina da Família</div>
+    <div class="date-pill" id="datePill">—</div>
+  </div>
+
+  <div class="notif-banner" id="notifBanner">
+    <span>🔔</span>
+    <span>Ative os lembretes para não perder nenhum horário</span>
+    <button onclick="requestNotif()">Ativar</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-member="robert-week" onclick="showMember('robert-week')">
+      <div class="tab-avatar">RO</div>
+      Robert<br>Semana
+    </button>
+    <button class="tab" data-member="robert-weekend" onclick="showMember('robert-weekend')">
+      <div class="tab-avatar">RO</div>
+      Robert<br>F. sem.
+    </button>
+    <button class="tab" data-member="vitoria" onclick="showMember('vitoria')">
+      <div class="tab-avatar">VI</div>
+      Vitória
+    </button>
+    <button class="tab" data-member="maria" onclick="showMember('maria')">
+      <div class="tab-avatar">MA</div>
+      M. Alice
+    </button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ROBERT SEMANA -->
+  <div class="member-section active" id="sec-robert-week">
+    <div class="member-header">
+      <div class="member-avatar" style="background:var(--robert-dim);color:var(--robert);">RO</div>
+      <div>
+        <div class="member-name" style="color:var(--robert);">Robert</div>
+        <div class="member-sub">Segunda a sexta-feira</div>
+      </div>
+    </div>
+
+    <div class="sleep-card">
+      <div class="sleep-icon">🌙</div>
+      <div class="sleep-text">
+        <strong>Dormir às 21h00</strong>
+        <span>6h45 de sono · acorda às 3h45</span>
+      </div>
+    </div>
+
+    <div class="section-label">Manhã cedo</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">⏰</div>
+        <div class="event-card"><div class="event-time">03h45</div><div class="event-label">Acordar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">📚</div>
+        <div class="event-card"><div class="event-time">04h00 – 05h30</div><div class="event-label">Estudar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">🏋️</div>
+        <div class="event-card"><div class="event-time">05h30 – 07h00</div><div class="event-label">Academia</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">🚿</div>
+        <div class="event-card"><div class="event-time">07h00 – 07h15</div><div class="event-label">Banho e higiene</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">☕</div>
+        <div class="event-card"><div class="event-time">07h15 – 07h30</div><div class="event-label">Café da manhã com a família</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Trabalho</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">💼</div>
+        <div class="event-card"><div class="event-time">07h30 – 11h30</div><div class="event-label">Trabalho — manhã</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">🍽️</div>
+        <div class="event-card"><div class="event-time">11h30 – 13h30</div><div class="event-label">Almoço e descanso</div></div>
+      </div>
+      <div class="event highlight">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">💼</div>
+        <div class="event-card"><div class="event-time">13h30 – 17h00</div><div class="event-label">Trabalho — tarde</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Tarde e noite</div>
+    <div class="timeline">
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">👨‍👩‍👧</div>
+        <div class="event-card"><div class="event-time">17h00 – 19h00</div><div class="event-label">Tempo em família</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">🍽️</div>
+        <div class="event-card"><div class="event-time">19h00 – 20h00</div><div class="event-label">Jantar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--robert-dim);color:var(--robert);">📖</div>
+        <div class="event-card"><div class="event-time">20h00 – 21h00</div><div class="event-label">Relaxamento e higiene</div></div>
+      </div>
+      <div class="event sleep-event">
+        <div class="dot" style="background:var(--sleep-dim);color:var(--sleep);">🌙</div>
+        <div class="event-card"><div class="event-time">21h00</div><div class="event-label">🌙 Dormir — boa noite!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROBERT FIM DE SEMANA -->
+  <div class="member-section" id="sec-robert-weekend">
+    <div class="member-header">
+      <div class="member-avatar" style="background:rgba(251,191,36,0.12);color:#fbbf24;">RO</div>
+      <div>
+        <div class="member-name" style="color:#fbbf24;">Robert</div>
+        <div class="member-sub">Sábado e domingo</div>
+      </div>
+    </div>
+
+    <div class="sleep-card">
+      <div class="sleep-icon">🌙</div>
+      <div class="sleep-text">
+        <strong>Dormir às 21h00</strong>
+        <span>8h de sono · acorda às 5h00 no fim de semana</span>
+      </div>
+    </div>
+
+    <div class="section-label">Manhã</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">⏰</div>
+        <div class="event-card"><div class="event-time">05h00</div><div class="event-label">Acordar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">📚</div>
+        <div class="event-card"><div class="event-time">05h15 – 07h00</div><div class="event-label">Estudo e leitura pessoal</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">🏋️</div>
+        <div class="event-card"><div class="event-time">07h00 – 08h30</div><div class="event-label">Academia ou atividade ao ar livre</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">☕</div>
+        <div class="event-card"><div class="event-time">08h30 – 09h30</div><div class="event-label">Café da manhã em família</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Tarde e noite</div>
+    <div class="timeline">
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">🏡</div>
+        <div class="event-card"><div class="event-time">09h30 – 12h00</div><div class="event-label">Projetos pessoais e lazer</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">🍽️</div>
+        <div class="event-card"><div class="event-time">12h00 – 14h00</div><div class="event-label">Almoço em família</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">👨‍👩‍👧</div>
+        <div class="event-card"><div class="event-time">14h00 – 17h00</div><div class="event-label">Passeio e tempo com a família</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">📖</div>
+        <div class="event-card"><div class="event-time">17h00 – 19h00</div><div class="event-label">Leitura e descanso</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">🍽️</div>
+        <div class="event-card"><div class="event-time">19h00 – 20h00</div><div class="event-label">Jantar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:rgba(251,191,36,0.12);color:#fbbf24;">🎬</div>
+        <div class="event-card"><div class="event-time">20h00 – 21h00</div><div class="event-label">Lazer e relaxamento</div></div>
+      </div>
+      <div class="event sleep-event">
+        <div class="dot" style="background:var(--sleep-dim);color:var(--sleep);">🌙</div>
+        <div class="event-card"><div class="event-time">21h00</div><div class="event-label">🌙 Dormir — boa noite!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VITÓRIA -->
+  <div class="member-section" id="sec-vitoria">
+    <div class="member-header">
+      <div class="member-avatar" style="background:var(--vitoria-dim);color:var(--vitoria);">VI</div>
+      <div>
+        <div class="member-name" style="color:var(--vitoria);">Vitória</div>
+        <div class="member-sub">Segunda a sexta-feira</div>
+      </div>
+    </div>
+
+    <div class="sleep-card">
+      <div class="sleep-icon">🌙</div>
+      <div class="sleep-text">
+        <strong>Dormir às 21h00</strong>
+        <span>9h30 de sono · acorda às 6h30</span>
+      </div>
+    </div>
+
+    <div class="water-section">
+      <div class="water-title">💧 Lembretes de água — Vitória</div>
+      <div class="water-pills">
+        <div class="water-pill">07h30 · 1 copo</div>
+        <div class="water-pill">09h30 · 1 copo</div>
+        <div class="water-pill">11h00 · 1 copo</div>
+        <div class="water-pill">13h00 · 1 copo</div>
+        <div class="water-pill">15h00 · 1 copo</div>
+        <div class="water-pill">17h00 · 1 copo</div>
+        <div class="water-pill">19h00 · 1 copo</div>
+        <div class="water-pill">20h30 · 1 copo</div>
+      </div>
+    </div>
+
+    <div class="section-label">Manhã</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">⏰</div>
+        <div class="event-card"><div class="event-time">06h30</div><div class="event-label">Acordar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">🚿</div>
+        <div class="event-card"><div class="event-time">06h30 – 07h00</div><div class="event-label">Banho e higiene pessoal</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">👗</div>
+        <div class="event-card"><div class="event-time">07h00 – 07h15</div><div class="event-label">Se vestir e preparar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">☕</div>
+        <div class="event-card"><div class="event-time">07h15 – 07h30</div><div class="event-label">Café da manhã com a família</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Trabalho</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">💼</div>
+        <div class="event-card"><div class="event-time">07h30 – 11h30</div><div class="event-label">Trabalho — manhã</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">🍽️</div>
+        <div class="event-card"><div class="event-time">11h30 – 13h30</div><div class="event-label">Almoço e pausa</div></div>
+      </div>
+      <div class="event highlight">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">💼</div>
+        <div class="event-card"><div class="event-time">13h30 – 17h00</div><div class="event-label">Trabalho — tarde</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Tarde e noite</div>
+    <div class="timeline">
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">👨‍👩‍👧</div>
+        <div class="event-card"><div class="event-time">17h00 – 19h00</div><div class="event-label">Família e buscar Maria Alice</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">🍽️</div>
+        <div class="event-card"><div class="event-time">19h00 – 20h00</div><div class="event-label">Jantar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--vitoria-dim);color:var(--vitoria);">📖</div>
+        <div class="event-card"><div class="event-time">20h00 – 21h00</div><div class="event-label">Autocuidado e relaxamento</div></div>
+      </div>
+      <div class="event sleep-event">
+        <div class="dot" style="background:var(--sleep-dim);color:var(--sleep);">🌙</div>
+        <div class="event-card"><div class="event-time">21h00</div><div class="event-label">🌙 Dormir — boa noite!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARIA ALICE -->
+  <div class="member-section" id="sec-maria">
+    <div class="member-header">
+      <div class="member-avatar" style="background:var(--maria-dim);color:var(--maria);">MA</div>
+      <div>
+        <div class="member-name" style="color:var(--maria);">Maria Alice</div>
+        <div class="member-sub">Segunda a sexta-feira</div>
+      </div>
+    </div>
+
+    <div class="sleep-card">
+      <div class="sleep-icon">🌙</div>
+      <div class="sleep-text">
+        <strong>Dormir às 21h00</strong>
+        <span>9h45 de sono · acorda às 6h45 — ideal para crianças</span>
+      </div>
+    </div>
+
+    <div class="section-label">Manhã</div>
+    <div class="timeline">
+      <div class="event highlight">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">⏰</div>
+        <div class="event-card"><div class="event-time">06h45</div><div class="event-label">Acordar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🛁</div>
+        <div class="event-card"><div class="event-time">07h00 – 07h15</div><div class="event-label">Banho</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">☕</div>
+        <div class="event-card"><div class="event-time">07h15 – 07h45</div><div class="event-label">Café da manhã com a família</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🎒</div>
+        <div class="event-card"><div class="event-time">07h45 – 08h00</div><div class="event-label">Preparar mochila e saída</div></div>
+      </div>
+      <div class="event highlight">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🏫</div>
+        <div class="event-card"><div class="event-time">08h00 – 17h00</div><div class="event-label">Creche</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Tarde e noite</div>
+    <div class="timeline">
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🧸</div>
+        <div class="event-card"><div class="event-time">17h00 – 18h00</div><div class="event-label">Brincar e tempo livre</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🛁</div>
+        <div class="event-card"><div class="event-time">18h00 – 18h30</div><div class="event-label">Banho da tarde</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🍽️</div>
+        <div class="event-card"><div class="event-time">18h30 – 19h00</div><div class="event-label">Jantar</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">📖</div>
+        <div class="event-card"><div class="event-time">19h00 – 20h00</div><div class="event-label">Leitura e história para dormir</div></div>
+      </div>
+      <div class="event">
+        <div class="dot" style="background:var(--maria-dim);color:var(--maria);">🌙</div>
+        <div class="event-card"><div class="event-time">20h00 – 21h00</div><div class="event-label">Ritual de dormir e acalmar</div></div>
+      </div>
+      <div class="event sleep-event">
+        <div class="dot" style="background:var(--sleep-dim);color:var(--sleep);">🌙</div>
+        <div class="event-card"><div class="event-time">21h00</div><div class="event-label">🌙 Dormir — boa noite!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="perm-btn" id="permBtn" onclick="requestNotif()">
+    🔔 Ativar lembretes automáticos
+  </button>
+
+  <div class="install-banner" id="installBanner">
+    <strong>📱 Adicionar à tela inicial</strong><br>
+    No iPhone: toque em <strong>Compartilhar</strong> (⬆️) → <strong>Adicionar à Tela de Início</strong><br>
+    No Android: toque nos <strong>3 pontos</strong> → <strong>Adicionar à tela inicial</strong>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const REMINDERS = [
+  // Robert semana
+  { h:3,  m:45, label:'⏰ Robert — Hora de acordar!',     member:'robert' },
+  { h:4,  m:0,  label:'📚 Robert — Hora de estudar',       member:'robert' },
+  { h:5,  m:30, label:'🏋️ Robert — Ir para a academia',    member:'robert' },
+  { h:7,  m:15, label:'☕ Robert — Café da manhã',          member:'robert' },
+  { h:7,  m:30, label:'💼 Robert — Início do trabalho',     member:'robert' },
+  { h:11, m:30, label:'🍽️ Robert — Hora do almoço',        member:'robert' },
+  { h:13, m:30, label:'💼 Robert — Volta ao trabalho',      member:'robert' },
+  { h:17, m:0,  label:'👨‍👩‍👧 Robert — Tempo em família',      member:'robert' },
+  { h:19, m:0,  label:'🍽️ Robert — Jantar',                member:'robert' },
+  { h:21, m:0,  label:'🌙 Robert — Hora de dormir. Boa noite!', member:'robert' },
+  // Vitória
+  { h:6,  m:30, label:'⏰ Vitória — Hora de acordar!',      member:'vitoria' },
+  { h:7,  m:15, label:'☕ Vitória — Café da manhã',          member:'vitoria' },
+  { h:7,  m:30, label:'💼 Vitória — Início do trabalho',     member:'vitoria' },
+  { h:11, m:30, label:'🍽️ Vitória — Hora do almoço',        member:'vitoria' },
+  { h:13, m:30, label:'💼 Vitória — Volta ao trabalho',      member:'vitoria' },
+  { h:17, m:0,  label:'👨‍👩‍👧 Vitória — Buscar Maria Alice',    member:'vitoria' },
+  { h:19, m:0,  label:'🍽️ Vitória — Jantar',                member:'vitoria' },
+  { h:21, m:0,  label:'🌙 Vitória — Hora de dormir. Boa noite!', member:'vitoria' },
+  // Vitória — água
+  { h:7,  m:30, label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:9,  m:30, label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:11, m:0,  label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:13, m:0,  label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:15, m:0,  label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:17, m:0,  label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:19, m:0,  label:'💧 Vitória — Beba um copo d\'água!', member:'vitoria', water:true },
+  { h:20, m:30, label:'💧 Vitória — Último copo d\'água antes de dormir!', member:'vitoria', water:true },
+  // Maria Alice
+  { h:6,  m:45, label:'⏰ Maria Alice — Hora de acordar!',  member:'maria' },
+  { h:7,  m:0,  label:'🛁 Maria Alice — Hora do banho',      member:'maria' },
+  { h:7,  m:15, label:'☕ Maria Alice — Café da manhã',       member:'maria' },
+  { h:7,  m:45, label:'🎒 Maria Alice — Preparar para creche',member:'maria' },
+  { h:17, m:0,  label:'🧸 Maria Alice — Voltou da creche!',   member:'maria' },
+  { h:18, m:30, label:'🍽️ Maria Alice — Hora do jantar',     member:'maria' },
+  { h:19, m:0,  label:'📖 Maria Alice — História para dormir',member:'maria' },
+  { h:21, m:0,  label:'🌙 Maria Alice — Hora de dormir. Boa noite!', member:'maria' },
+];
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+function showMember(id) {
+  document.querySelectorAll('.member-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  document.querySelector('[data-member="' + id + '"]').classList.add('active');
+}
+
+function updateDate() {
+  const d = new Date();
+  const days = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const months = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('datePill').textContent =
+    days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()];
+}
+updateDate();
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+const PERM_KEY = 'familia_notif_granted';
+const SCHEDULED_KEY = 'familia_scheduled';
+
+function checkNotifState() {
+  const granted = localStorage.getItem(PERM_KEY) === '1';
+  const permBtn = document.getElementById('permBtn');
+  const banner = document.getElementById('notifBanner');
+  const status = document.getElementById('statusBar');
+  const installBanner = document.getElementById('installBanner');
+
+  if (!('Notification' in window)) {
+    permBtn.classList.add('hidden');
+    status.textContent = 'Notificações não suportadas neste navegador.';
+    installBanner.classList.add('show');
+    return;
+  }
+
+  if (Notification.permission === 'granted') {
+    permBtn.classList.add('hidden');
+    banner.classList.remove('show');
+    status.className = 'status-bar ok';
+    status.textContent = '✓ Lembretes ativados para toda a família';
+    installBanner.classList.add('show');
+    scheduleAll();
+  } else if (Notification.permission === 'denied') {
+    permBtn.classList.add('hidden');
+    status.textContent = 'Notificações bloqueadas. Habilite nas configurações do navegador.';
+    installBanner.classList.add('show');
+  } else {
+    banner.classList.add('show');
+    installBanner.classList.add('show');
+  }
+}
+
+function requestNotif() {
+  if (!('Notification' in window)) return;
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      localStorage.setItem(PERM_KEY, '1');
+      scheduleAll();
+    }
+    checkNotifState();
+  });
+}
+
+function scheduleAll() {
+  // Using setInterval to check every minute and fire notifications
+  if (window._notifInterval) return; // already running
+  window._notifInterval = setInterval(checkReminders, 30000);
+  checkReminders(); // run immediately
+}
+
+function checkReminders() {
+  if (Notification.permission !== 'granted') return;
+  const now = new Date();
+  const todayKey = now.toDateString();
+  const fired = JSON.parse(localStorage.getItem(SCHEDULED_KEY) || '{}');
+
+  REMINDERS.forEach((r, idx) => {
+    const key = todayKey + '_' + idx;
+    if (fired[key]) return;
+    if (now.getHours() === r.h && now.getMinutes() === r.m) {
+      fired[key] = true;
+      localStorage.setItem(SCHEDULED_KEY, JSON.stringify(fired));
+      try {
+        new Notification('Rotina da Família', {
+          body: r.label,
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%230f1117"/><text y="44" x="8" font-size="40">👨‍👩‍👧</text></svg>',
+          badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="%234a9eff"/></svg>',
+          tag: 'familia-' + idx,
+          renotify: false,
+          silent: false
+        });
+      } catch(e) {}
+    }
+  });
+
+  // Clean old keys (older than today)
+  const cleaned = {};
+  Object.keys(fired).forEach(k => { if (k.startsWith(todayKey)) cleaned[k] = fired[k]; });
+  localStorage.setItem(SCHEDULED_KEY, JSON.stringify(cleaned));
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+checkNotifState();
+</script>
+
+</body>
+</html>
